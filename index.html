@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Nachtrauschen</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#120506">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Nachtrauschen">
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Nunito;src:url(nunito.woff2) format("woff2");font-weight:200 1000}
+/* Nachtlicht: ein Rotton, kein Blauanteil, der Mond ist der Schalter */
+:root{color-scheme:dark;--bg:#1d0a0b;--deep:#120506;--line:#5a2a29;--ink:#f6dcd2;--soft:#cf9f94;--moon:#e8735a}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+h1{font-weight:800;font-size:34px;line-height:1.05;margin:0}
+h2{font-weight:800;font-size:20px;margin:0 0 12px}
+p{margin:0}
+.soft{color:var(--soft);font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh;min-height:100dvh}
+.sky{background:var(--deep);padding:28px 24px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:24px;text-align:center;overflow:hidden}
+#play{width:min(300px,64vw);aspect-ratio:1;border:0;border-radius:50%;background:#6b2f2a;color:var(--ink);font-weight:800;font-size:28px;position:relative;transition:background 1s,color 1s;box-shadow:0 0 0 26px #1f0b0c,0 0 0 60px #190809;margin:60px 0}
+#play i{position:absolute;border-radius:50%;background:#0002}
+#play[aria-pressed=true]{background:var(--moon);color:#2a0b08}
+#state{min-height:3em;max-width:34ch}
+.panel{padding:28px clamp(18px,3.5vw,44px);display:grid;gap:28px;align-content:center;max-width:640px}
+@media(max-width:680px){main{grid-template-columns:minmax(0,1fr)}#play{width:210px;margin:52px 0}}
+</style>
+<main>
+<section class="sky">
+  <h1>Nachtrauschen</h1>
+  <button id="play" aria-pressed="false"><i style="width:22%;height:22%;left:20%;top:17%"></i><i style="width:13%;height:13%;left:66%;top:24%"></i><i style="width:17%;height:17%;left:58%;top:70%"></i><span id="plabel">Starten</span></button>
+  <p id="state" role="status">Bereit. Auf den Mond tippen.</p>
+</section>
+<section class="panel">
+  <style>
+  .snd{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .snd button{min-height:64px;border:2px solid var(--line);background:none;border-radius:16px;padding:8px 14px;text-align:left;font-weight:700;line-height:1.25}
+  .snd small{display:block;font-weight:500;font-size:14px;color:var(--soft)}
+  .snd [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#2a0b08}
+  .snd [aria-pressed=true] small{color:#6b2f2a}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .row h2{margin:0}
+  output{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;margin:0;display:block}
+  input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--line)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-11px;border-radius:50%;background:var(--moon)}
+  input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:var(--line)}
+  input[type=range]::-moz-range-thumb{width:34px;height:34px;border:0;border-radius:50%;background:var(--moon)}
+  input[type=time]{min-height:44px;background:var(--deep);border:2px solid var(--line);border-radius:12px;padding:4px 10px;font-size:17px}
+  input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:58px;height:34px;border-radius:17px;background:var(--line);margin:5px 0;position:relative}
+  input[type=checkbox]::after{content:"";position:absolute;width:26px;height:26px;left:4px;top:4px;border-radius:50%;background:var(--ink);transition:left .2s}
+  input[type=checkbox]:checked{background:var(--moon)}
+  input[type=checkbox]:checked::after{left:28px}
+  label{display:inline-flex;align-items:center;gap:8px}
+  .times{gap:10px 18px;justify-content:flex-start;margin:6px 0}
+  #night{min-height:56px;border:0;border-radius:16px;background:#4a1d1b;font-weight:800;width:100%}
+  </style>
+  <div><h2>Klang</h2><div class="snd" id="snd"></div></div>
+  <div>
+    <div class="row"><h2><label for="vol">Lautstärke</label></h2><output id="volo" for="vol"></output></div>
+    <input type="range" id="vol" min="5" max="100" step="1">
+    <p class="soft">Nur so laut wie nötig: als Richtwert höchstens rund 50 dB(A) am Kopfkissen, gemessen mit einer Schallpegel-App.</p>
+  </div>
+  <div>
+    <div class="row"><h2><label for="boost">Um Mitternacht lauter</label></h2><input type="checkbox" id="boost"></div>
+    <div class="row times"><label for="from">von <input type="time" id="from"></label><label for="to">bis <input type="time" id="to"></label></div>
+    <p class="soft">Hebt den Pegel über 10 Minuten sanft um 5 dB an und senkt ihn danach wieder ab.</p>
+  </div>
+  <div class="row"><h2><label for="offon">Ausschalten um</label></h2><span class="row"><input type="time" id="off" aria-label="Ausschaltzeit"><input type="checkbox" id="offon"></span></div>
+  <button id="night">Bildschirm abdunkeln</button>
+</section>
+</main>
+<style>
+#dark{position:fixed;inset:0;border:0;background:#000;color:#4a1512;width:100%;height:100%;font-weight:700;z-index:9;display:grid;place-content:center;gap:8px}
+#dark[hidden]{display:none}
+#clock{font-size:min(22vw,150px);line-height:1;font-variant-numeric:tabular-nums}
+</style>
+<button id="dark" hidden><span id="clock"></span><span id="dhint">Zweimal tippen zum Aufhellen</span></button>
+<script>
+{
+const $=i=>document.getElementById(i);
+const SOUNDS=[['braun','Braunes Rauschen','tief, wie ferne Brandung'],['rosa','Rosa Rauschen','ausgewogen, wie Wasserfall'],['luft','Ventilator','dumpf und gleichmäßig'],['regen','Regen','heller, mit Tropfen']];
+const S={sound:'braun',vol:35,boost:true,from:'23:30',to:'00:45',offon:true,off:'07:00'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('nachtrauschen')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('nachtrauschen',JSON.stringify(S))}catch(e){}};
+
+let ctx,master,src=null,srcGain=null,on=false,lock=null,lockFail=false,stopAt=0,suspendT=0;
+const cache={};
+
+// 30 s Rauschen je Kanal; Ende wird in den Anfang überblendet, damit die Schleife nahtlos ist
+function make(kind){
+  if(cache[kind])return cache[kind];
+  const r=ctx.sampleRate,n=r*30,f=r*2,b=ctx.createBuffer(2,n,r);
+  for(let c=0;c<2;c++){
+    const x=new Float32Array(n+f);
+    let br=0,p0=0,p1=0,p2=0,l1=0,l2=0,drop=0;
+    for(let i=0;i<n+f;i++){
+      const w=Math.random()*2-1;
+      p0=.99765*p0+w*.099046;p1=.963*p1+w*.2965164;p2=.57*p2+w*1.0526913;
+      const pink=p0+p1+p2+w*.1848;
+      if(kind==='braun'){br=.997*br+w*.06;x[i]=br}
+      else if(kind==='rosa')x[i]=pink;
+      else if(kind==='luft'){l1+=.07*(pink-l1);l2+=.07*(l1-l2);x[i]=l2}
+      else{if(Math.random()<60/r)drop=Math.random()*3;drop*=.9965;x[i]=pink*.5+w*.5+drop*w}
+    }
+    const d=b.getChannelData(c);
+    for(let i=0;i<n;i++)d[i]=x[i];
+    for(let i=0;i<f;i++){const t=i/f*Math.PI/2;d[i]=x[i]*Math.sin(t)+x[n+i]*Math.cos(t)}
+    let m=0,q=0;for(const v of d)m+=v;m/=n;for(const v of d)q+=(v-m)*(v-m);
+    const k=.1/Math.sqrt(q/n);
+    for(let i=0;i<n;i++)d[i]=Math.max(-.5,Math.min(.5,(d[i]-m)*k));
+  }
+  return cache[kind]=b;
+}
+function swap(){
+  const t=ctx.currentTime,os=src,og=srcGain;
+  srcGain=ctx.createGain();srcGain.gain.setValueAtTime(0,t);srcGain.gain.linearRampToValueAtTime(1,t+1.5);srcGain.connect(master);
+  src=ctx.createBufferSource();src.buffer=make(S.sound);src.loop=true;src.connect(srcGain);src.start();
+  if(os){og.gain.cancelScheduledValues(t);og.gain.setValueAtTime(1,t);og.gain.linearRampToValueAtTime(0,t+1.5);os.stop(t+1.6)}
+}
+const mins=s=>{const m=/^(\d\d):(\d\d)/.exec(s||'');return m?+m[1]*60+ +m[2]:null};
+function boostNow(){
+  const a=mins(S.from),b=mins(S.to);if(!S.boost||a===null||b===null)return 0;
+  const d=new Date(),now=d.getHours()*60+d.getMinutes()+d.getSeconds()/60,len=(b-a+1440)%1440,x=(now-a+1440)%1440;
+  return x<len?Math.min(1,x/10,(len-x)/10):0;
+}
+const level=()=>Math.pow(S.vol/100,2)*Math.pow(10,5*boostNow()/20);
+const setGain=tc=>{if(on)master.gain.setTargetAtTime(level(),ctx.currentTime,tc)};
+function planStop(){
+  const m=mins(S.off);stopAt=0;
+  if(!on||!S.offon||m===null)return;
+  const d=new Date();d.setHours(Math.floor(m/60),m%60,0,0);
+  if(d<=new Date())d.setDate(d.getDate()+1);
+  stopAt=+d;
+}
+async function wake(){
+  if(!on||lock||document.visibilityState!=='visible')return;
+  try{const l=await navigator.wakeLock.request('screen');if(!on){l.release();return}
+    lock=l;lockFail=false;l.addEventListener('release',()=>{lock=null;show()})}
+  catch(e){lockFail=true}
+  show();
+}
+function start(){
+  if(!ctx){
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
+    ctx.onstatechange=()=>{if(on&&ctx.state!=='running')ctx.resume().catch(()=>{});show()};
+  }
+  clearTimeout(suspendT);on=true;ctx.resume().catch(()=>{});
+  if(!src)swap();
+  master.gain.cancelScheduledValues(ctx.currentTime);setGain(1);planStop();wake();show();
+}
+function stop(tc){
+  on=false;stopAt=0;master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(0,ctx.currentTime,tc);
+  suspendT=setTimeout(()=>{if(src){src.stop();src=null}ctx.suspend()},tc*7000);
+  if(lock)lock.release();show();
+}
+function show(){
+  $('play').setAttribute('aria-pressed',on);$('plabel').textContent=on?'Stoppen':'Starten';
+  let t='Bereit. Auf den Mond tippen.';
+  if(on){
+    if(ctx.state!=='running')t='Ton ist unterbrochen. Einmal auf den Bildschirm tippen.';
+    else{t=stopAt?'Läuft bis '+S.off+' Uhr.':'Läuft, bis du stoppst.';
+      if(boostNow()>0)t+=' Gerade etwas lauter.';
+      t+=lock?' Bildschirm bleibt an.':lockFail?' Bitte in den iPad-Einstellungen die automatische Sperre auf „Nie“ stellen.':''}
+  }
+  if($('state').textContent!==t)$('state').textContent=t;
+  $('dhint').textContent=on&&ctx.state!=='running'?'Ton unterbrochen: tippen':'Zweimal tippen zum Aufhellen';
+  $('clock').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+}
+function paint(){
+  $('snd').innerHTML=SOUNDS.map(([k,n,d])=>`<button id="s-${k}" data-k="${k}" aria-pressed="${S.sound===k}">${n}<small>${d}</small></button>`).join('');
+}
+paint();
+$('snd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.k===S.sound)return;S.sound=b.dataset.k;
+  for(const x of $('snd').children)x.setAttribute('aria-pressed',x===b);save();if(on)swap()});
+$('play').addEventListener('click',()=>on?stop(.4):start());
+$('vol').value=S.vol;$('volo').textContent=S.vol+' %';
+$('vol').addEventListener('input',e=>{S.vol=+e.target.value;$('volo').textContent=S.vol+' %';save();setGain(.1)});
+for(const k of['boost','offon']){$(k).checked=S[k];$(k).addEventListener('change',e=>{S[k]=e.target.checked;save();planStop();setGain(2);show()})}
+for(const k of['from','to','off']){$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=e.target.value;save();planStop();setGain(2);show()})}
+let tap=0;
+$('night').addEventListener('click',()=>{$('dark').hidden=false;tap=0;show();wake()});
+$('dark').addEventListener('click',()=>{const n=Date.now();if(n-tap<600)$('dark').hidden=true;tap=n});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('dark').hidden=true});
+document.addEventListener('pointerup',()=>{if(on){if(ctx.state!=='running')ctx.resume().then(show).catch(()=>{});wake()}});
+document.addEventListener('visibilitychange',()=>{if(on&&document.visibilityState==='visible'){ctx.resume().catch(()=>{});wake()}});
+setInterval(()=>{if(on){if(stopAt&&Date.now()>=stopAt)stop(8);else setGain(4)}show()},5000);
+show();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
